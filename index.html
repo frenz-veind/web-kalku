@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kalkulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Archivo+Expanded:wght@600;700&display=swap');
+
+  :root{
+    --paper:#EDEAE2;
+    --ink:#1F2420;
+    --tape:#FF5C39;
+    --tape-deep:#C73E20;
+    --glass:#A8B5A0;
+    --glass-edge:#7C8A75;
+    --shadow: rgba(31,36,32,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(31,36,32,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    font-family:'Space Mono', monospace;
+    color:var(--ink);
+    padding:24px;
+  }
+
+  .machine{
+    width:340px;
+    background: linear-gradient(180deg,#2A2F2A 0%, #1F2420 100%);
+    border-radius: 28px;
+    padding: 22px 20px 26px;
+    box-shadow:
+      0 30px 60px var(--shadow),
+      0 2px 0 rgba(255,255,255,0.04) inset;
+    position:relative;
+  }
+
+  .machine::before{
+    content:"";
+    position:absolute;
+    top:10px; left:50%;
+    width:54px; height:5px;
+    background: rgba(237,234,226,0.12);
+    border-radius: 4px;
+    transform:translateX(-50%);
+  }
+
+  .label-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding: 4px 6px 16px;
+  }
+
+  .brand{
+    font-family:'Archivo Expanded', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.12em;
+    color: var(--paper);
+    opacity:0.85;
+  }
+
+  .brand span{ color:var(--tape); }
+
+  .model{
+    font-size:10px;
+    color: rgba(237,234,226,0.45);
+    letter-spacing:0.08em;
+  }
+
+  .screen{
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    border-radius: 12px;
+    padding: 18px 16px 14px;
+    margin-bottom: 16px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.25);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .screen::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.04) 0px,
+      rgba(0,0,0,0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+
+  .screen-history{
+    min-height:16px;
+    font-size:12px;
+    color: rgba(31,36,32,0.55);
+    text-align:right;
+    letter-spacing:0.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .screen-main{
+    font-size:34px;
+    font-weight:700;
+    text-align:right;
+    letter-spacing:0.01em;
+    white-space:nowrap;
+    overflow-x:auto;
+    margin-top:4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:10px;
+  }
+
+  button{
+    font-family:'Space Mono', monospace;
+    border:none;
+    border-radius: 12px;
+    height:58px;
+    font-size:18px;
+    font-weight:700;
+    cursor:pointer;
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow:
+      0 3px 0 rgba(0,0,0,0.25),
+      0 1px 0 rgba(255,255,255,0.4) inset;
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:active{
+    transform: translateY(2px);
+    box-shadow:
+      0 1px 0 rgba(0,0,0,0.25),
+      0 1px 0 rgba(255,255,255,0.3) inset;
+  }
+
+  .key-op{
+    background: #3B433C;
+    color: var(--paper);
+    box-shadow:
+      0 3px 0 rgba(0,0,0,0.4),
+      0 1px 0 rgba(255,255,255,0.06) inset;
+  }
+
+  .key-eq{
+    background: var(--tape);
+    color: #1A0D08;
+    box-shadow:
+      0 3px 0 var(--tape-deep),
+      0 1px 0 rgba(255,255,255,0.25) inset;
+  }
+
+  .key-clear, .key-del{
+    background: #C9C3B4;
+    font-size:14px;
+    letter-spacing:0.04em;
+  }
+
+  .key-zero{ grid-column: span 2; }
+
+  .key-eq:active{
+    box-shadow: 0 1px 0 var(--tape-deep);
+  }
+
+  .tape-strip{
+    margin-top:18px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding: 0 4px;
+  }
+
+  .tape-strip .dot{
+    width:6px; height:6px;
+    border-radius:50%;
+    background: rgba(237,234,226,0.18);
+  }
+
+  .tape-strip .dot:nth-child(2){ background: var(--tape); }
+
+  .tape-strip .txt{
+    font-size:9px;
+    letter-spacing:0.15em;
+    color: rgba(237,234,226,0.35);
+    margin-left:auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="machine">
+  <div class="label-row">
+    <div class="brand">SUM<span>.</span>O</div>
+    <div class="model">MODEL 02 — DESK</div>
+  </div>
+
+  <div class="screen">
+    <div class="screen-history" id="history">&nbsp;</div>
+    <div class="screen-main" id="display">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="key-clear" data-action="clear">AC</button>
+    <button class="key-del" data-action="del">DEL</button>
+    <button class="key-op" data-action="percent">%</button>
+    <button class="key-op" data-op="/">÷</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="key-op" data-op="*">×</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="key-op" data-op="-">−</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="key-op" data-op="+">+</button>
+
+    <button class="key-zero" data-num="0">0</button>
+    <button data-action="dot">,</button>
+    <button class="key-eq" data-action="equals">=</button>
+  </div>
+
+  <div class="tape-strip">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="txt">PRESS TO COMPUTE</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const display = document.getElementById('display');
+  const history = document.getElementById('history');
+
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let justEvaluated = false;
+
+  function formatNumber(numStr){
+    if(numStr === '' || numStr === '-') return numStr;
+    let [intPart, decPart] = numStr.split(',');
+    let negative = intPart.startsWith('-');
+    if(negative) intPart = intPart.slice(1);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    let result = (negative ? '-' : '') + intPart;
+    if(decPart !== undefined) result += ',' + decPart;
+    return result;
+  }
+
+  function render(){
+    display.textContent = formatNumber(current);
+    if(operator && previous !== null && !justEvaluated){
+      history.textContent = formatNumber(previous) + ' ' + opSymbol(operator);
+    } else if(justEvaluated && previous !== null){
+      history.textContent = formatNumber(previous) + ' ' + opSymbol(operator) + ' ' + formatNumber(lastOperand);
+    } else {
+      history.innerHTML = '&nbsp;';
+    }
+  }
+
+  function opSymbol(op){
+    return { '+':'+', '-':'−', '*':'×', '/':'÷' }[op] || '';
+  }
+
+  let lastOperand = null;
+
+  function inputNumber(d){
+    if(justEvaluated){
+      current = d === ',' ? '0,' : d;
+      previous = null;
+      operator = null;
+      justEvaluated = false;
+      render();
+      return;
+    }
+    if(current.length >= 14) return;
+    if(current === '0' && d !== ',') current = d;
+    else current += d;
+    render();
+  }
+
+  function inputDot(){
+    if(justEvaluated){
+      current = '0,';
+      previous = null;
+      operator = null;
+      justEvaluated = false;
+      render();
+      return;
+    }
+    if(!current.includes(',')) current += ',';
+    render();
+  }
+
+  function setOperator(op){
+    if(operator && previous !== null && !justEvaluated){
+      compute();
+    }
+    previous = parseFloat(current.replace(',', '.'));
+    operator = op;
+    current = '0';
+    justEvaluated = false;
+    render();
+  }
+
+  function compute(){
+    if(operator === null || previous === null) return;
+    const a = previous;
+    const b = parseFloat(current.replace(',', '.'));
+    lastOperand = current;
+    let result;
+    switch(operator){
+      case '+': result = a + b; break;
+      case '-': result = a - b; break;
+      case '*': result = a * b; break;
+      case '/': result = b === 0 ? NaN : a / b; break;
+      default: result = b;
+    }
+    if(isNaN(result) || !isFinite(result)){
+      current = 'Error';
+      previous = null;
+      operator = null;
+      justEvaluated = true;
+      render();
+      return;
+    }
+    result = Math.round(result * 1e10) / 1e10;
+    current = String(result).replace('.', ',');
+    previous = a;
+    justEvaluated = true;
+    render();
+  }
+
+  function clearAll(){
+    current = '0';
+    previous = null;
+    operator = null;
+    justEvaluated = false;
+    render();
+  }
+
+  function deleteLast(){
+    if(justEvaluated){ clearAll(); return; }
+    if(current.length <= 1 || (current.length === 2 && current.startsWith('-'))){
+      current = '0';
+    } else {
+      current = current.slice(0, -1);
+    }
+    render();
+  }
+
+  function percent(){
+    const val = parseFloat(current.replace(',', '.'));
+    if(isNaN(val)) return;
+    current = String(val / 100).replace('.', ',');
+    render();
+  }
+
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const num = btn.getAttribute('data-num');
+      const op = btn.getAttribute('data-op');
+      const action = btn.getAttribute('data-action');
+
+      if(num !== null) inputNumber(num);
+      else if(op !== null) setOperator(op);
+      else if(action === 'equals') compute();
+      else if(action === 'clear') clearAll();
+      else if(action === 'del') deleteLast();
+      else if(action === 'dot') inputDot();
+      else if(action === 'percent') percent();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key >= '0' && e.key <= '9') inputNumber(e.key);
+    else if(e.key === '.' || e.key === ',') inputDot();
+    else if(e.key === '+') setOperator('+');
+    else if(e.key === '-') setOperator('-');
+    else if(e.key === '*') setOperator('*');
+    else if(e.key === '/') setOperator('/');
+    else if(e.key === 'Enter' || e.key === '=') compute();
+    else if(e.key === 'Backspace') deleteLast();
+    else if(e.key === 'Escape') clearAll();
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
